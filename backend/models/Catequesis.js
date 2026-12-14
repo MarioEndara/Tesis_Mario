@@ -12,6 +12,24 @@ const CatequesisSchema = mongoose.Schema({
     nombreRepresentante: { type: String, required: true },
     telefonoRepresentante: { type: String, required: true },
     direccion: { type: String, required: true, trim: true },
+    requisitos: {
+    feBautismo: { type: Boolean, default: false },
+    archivoBautismo: { type: String, default: '' }, // Nombre o ruta del PDF
+    copiaCedulaEstudiante: { type: Boolean, default: false },
+    archivoCedulaEstudiante: { type: String, default: '' },
+    copiaCedulaRepresentante: { type: Boolean, default: false },
+    archivoCedulaRepresentante: { type: String, default: '' },
+    fichaInscripcion: { type: Boolean, default: false },
+    archivoFicha: { type: String, default: '' },
+    estadoRequisitos: { type: String, enum: ['Pendientes', 'Completos'], default: 'Pendientes' }
+    },
+    pago: {
+        estadoPago: { type: String, enum: ['Pendiente', 'Abonado', 'Pagado'], default: 'Pendiente' },
+        monto: { type: Number, default: 0 },
+        comprobante: { type: String, default: '', trim: true },
+        fechaPago: { type: Date, required: false },
+        observacion: { type: String, default: '', trim: true }
+    },
     asistencias: [
         {
             fecha: { type: Date, default: Date.now },

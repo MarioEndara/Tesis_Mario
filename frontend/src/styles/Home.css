@@ -1,166 +1,372 @@
-/* RESET ABSOLUTO */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Montserrat:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,700&display=swap');
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Arial Black', sans-serif; /* Para lograr el peso de tu diseño */
 }
 
-/* NAVBAR */
-.navbar {
+html, body {
+    height: 100%;
+    width: 100%;
+    background-color: #FFFFFF;
+    font-family: 'Montserrat', sans-serif;
+    overflow-x: hidden;
+}
+
+/* EL TRUCO MAESTRO: min-height: 100vh y flex-direction: column */
+.home-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh; 
+    position: relative;
+    background-color: #FFFFFF;
+}
+
+/* =========================================
+   NAVBAR
+   ========================================= */
+.navbar-wrapper {
+    position: relative;
+    z-index: 100;
+    width: 100%;
+}
+
+.navbar-content {
+    background-color: #FAF6F0;
+    height: 95px;
+    padding: 0 55px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0 50px;
-    height: 110px;
-    background: white;
+    position: relative;
+    z-index: 2;
+}
+
+.navbar-wave {
+    position: absolute;
+    bottom: -48px;
+    left: 0;
+    width: 100%;
+    height: 50px;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 18px;
 }
 
 .logo-img {
-    height: 90px;
+    height: 75px;
     width: auto;
+}
+
+.brand-divider {
+    width: 2px;
+    height: 50px;
+    background-color: #6B0000;
+}
+
+.brand-title {
+    color: #6B0000;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    line-height: 1.1;
 }
 
 .nav-buttons {
     display: flex;
-    gap: 20px;
+    gap: 15px;
+    align-items: center;
 }
 
 .btn-nav {
-    background-color: #a10000;
-    color: white;
-    border: none;
-    padding: 12px 25px;
-    font-weight: 900;
-    font-size: 16px;
+    background-color: #FFFFFF;
+    color: #1A1A1A;
+    border: 1px solid transparent;
+    border-radius: 50px;
+    padding: 12px 28px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
 }
 
-/* HERO SECTION (BLOQUE VINOTINTO) */
+.btn-nav svg { color: #6B0000; }
+.btn-nav-active { background-color: #6B0000; color: #FFFFFF; }
+.btn-nav-active svg { color: #FFFFFF; }
+.btn-nav:hover { transform: translateY(-2px); }
+
+/* =========================================
+   HERO SECTION (Absoluto para no romper nada)
+   ========================================= */
 .hero-section {
-    background-color: #5d0000;
-    height: 380px;
-    display: flex;
     position: relative;
+    height: 480px;
+    flex-shrink: 0; /* Evita que se encoja */
+    background: linear-gradient(90deg, #520000 0%, #7A0000 50%, #5A0000 100%);
     overflow: hidden;
-}
-
-.hero-content-left {
-    flex: 1.5;
     display: flex;
     align-items: center;
-    padding-left: 80px;
-}
-
-.hero-content-left h1 {
-    color: white;
-    font-size: 52px;
-    line-height: 1;
-    text-transform: uppercase;
-}
-
-.hero-content-center {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
     justify-content: center;
-    align-items: center;
-    gap: 35px;
+    z-index: 10;
 }
 
-.btn-white {
-    background-color: white;
-    color: black;
-    border: none;
-    width: 180px;
-    padding: 15px 0;
-    font-weight: 900;
-    font-size: 16px;
-    text-transform: uppercase;
-}
-
-.hero-image-container {
-    flex: 1.2;
+.hero-church {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 55%;
     height: 100%;
+    z-index: 1;
 }
 
-.hero-image-container img {
+.hero-church img {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-/* SECCIÓN DESCARGA (BLANCA) */
-.download-section {
-    display: flex;
-    align-items: flex-end; /* ALINEA EL CONTENIDO AL FONDO (sobre la barra negra) */
-    justify-content: space-between;
-    background-color: white;
-    padding: 0 80px;
-    height: 420px; /* Altura controlada para que no sea un bloque gigante */
-    overflow: hidden; 
-    position: relative;
+.church-fade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #740000 0%, rgba(116, 0, 0, 0.8) 30%, transparent 100%);
 }
 
-.download-phone {
-    flex: 1;
+.saint-halo-bg {
+    position: absolute;
+    left: -50px;
+    top: 10%;
+    width: 450px;
+    height: 450px;
+    background: radial-gradient(circle, rgba(212, 175, 55, 0.4) 0%, rgba(212, 175, 55, 0.1) 50%, transparent 70%);
+    z-index: 2;
+}
+
+.saint-image {
+    position: absolute;
+    left: 30px;
+    bottom: -10px;
+    height: 95%;
+    width: auto;
+    object-fit: contain;
+    z-index: 5;
+    filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.5));
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    color: #FFFFFF;
+    max-width: 800px;
+    margin-top: -20px;
+}
+
+.hero-title {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 52px;
+    text-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+    margin-bottom: 10px;
+}
+
+.hero-separator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.hero-separator .line { width: 180px; height: 1.5px; background: #D4AF37; }
+.hero-separator .cross { color: #D4AF37; font-size: 24px; }
+
+.hero-motto {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 42px;
+    margin-bottom: 35px;
+    text-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+}
+
+.hero-buttons {
     display: flex;
     justify-content: center;
-    align-items: flex-end; /* Asegura que el celular toque la base */
-    height: 100%;
+    gap: 20px;
 }
 
-.download-phone img {
-    height: 500px; /* La imagen es más alta que la sección para que se "corte" arriba */
-    width: auto;
-    display: block;
-    margin-bottom: 0; /* Pegado al borde inferior */
+.btn-hero {
+    border-radius: 50px;
+    padding: 14px 40px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.3s ease;
 }
 
-.download-content {
-    flex: 1.5;
+.btn-outline { background-color: transparent; color: #FFFFFF; border: 2px solid #FFFFFF; }
+.btn-outline:hover { background-color: #FFFFFF; color: #6B0000; }
+.btn-solid { background-color: #FFFFFF; color: #6B0000; border: 2px solid #FFFFFF; }
+
+/* =========================================
+   SECCIÓN DESCARGA (Flotante)
+   ========================================= */
+.download-section {
+    position: relative;
+    z-index: 20;
+    padding: 0 45px;
+    margin-top: -45px; 
+    display: flex;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-bottom: 40px; /* Espacio antes del footer */
+}
+
+.download-card {
+    background-color: #FAF6F0;
+    border-radius: 50px;
+    padding: 25px 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 30px;
+    width: 100%;
+    max-width: 1400px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    height: fit-content; 
+}
+
+.dl-brand-box {
     display: flex;
     flex-direction: column;
-    /* justify-content: center centra verticalmente */
-    justify-content: center; 
-    /* align-items: center centra HORIZONTALMENTE los hijos en un flex column */
-    align-items: center; 
-    text-align: center;
-    height: 100%;
-    padding-bottom: 40px;
-}
-
-/* ESTA PARTE ES LA QUE QUITA LA NEGRILLA Y FUERZA EL CENTRADO */
-.download-content p {
-    font-family: 'Arial', sans-serif;
-    font-weight: 400; /* Fuerza a que sea normal, no negrilla */
-    font-size: 16px;
-    color: #333;
-    line-height: 1.6;
-    margin-bottom: 30px;
-    
-    /* Aseguramos que el texto no se pegue a los bordes y se centre */
-    max-width: 600px; 
-    text-align: center;
-}
-
-/* Asegúrate que el H2 siga siendo fuerte */
-.download-content h2 {
-    font-weight: 900;
-    font-size: 36px;
-    margin-bottom: 20px;
-    text-transform: uppercase;
-}
-
-/* FOOTER - BARRA NEGRA */
-.footer-bar {
-    background-color: #212529;
-    color: white;
-    display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: 15px 60px;
-    height: 60px; /* Altura fija para que sea una barra delgada */
+    min-width: 250px;
+}
+
+.dl-brand-top {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 5px;
+}
+
+.dl-logo { height: 70px; }
+
+.dl-text {
+    display: flex;
+    flex-direction: column;
+    color: #6B0000;
+    font-weight: 800;
+    font-size: 16px;
+    line-height: 1.1;
+}
+
+.dl-welcome-text { color: #0288D1; font-weight: 700; font-size: 15px; }
+
+.dl-divider { width: 2px; height: 85px; background-color: #D4AF37; }
+
+.dl-info { flex: 1; text-align: center; }
+
+.dl-info h2 { color: #6B0000; font-weight: 800; font-size: 22px; margin-bottom: 8px; }
+
+.dl-info p { color: #333; font-weight: 500; font-size: 15px; max-width: 500px; margin: 0 auto; }
+
+.dl-stores { display: flex; gap: 15px; }
+
+.dl-stores img { height: 52px; cursor: pointer; transition: transform 0.2s; }
+.dl-stores img:hover { transform: scale(1.05); }
+
+/* =========================================
+   FOOTER (EL VERDADERO PROTAGONISTA)
+   ========================================= */
+.footer-bar {
+    background-color: #5E0000;
+    color: #FFFFFF;
+    height: 90px;
+    padding: 0 65px;
+    border-top-left-radius: 40px;
+    border-top-right-radius: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     position: relative;
-    z-index: 20; /* Asegura que esté por delante de cualquier sombra */
+    overflow: hidden;
+    /* EL TRUCO: margin-top: auto empuja el footer hasta el fondo del contenedor */
+    margin-top: auto; 
+    flex-shrink: 0;
+}
+
+.footer-contact {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    font-size: 16px;
+    z-index: 2;
+}
+
+.phone-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.footer-divider {
+    width: 1.5px;
+    height: 50px;
+    background-color: #D4AF37;
+    z-index: 2;
+}
+
+.footer-social {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-right: 250px; 
+    font-size: 16px;
+    z-index: 2;
+}
+
+.social-icons { display: flex; gap: 12px; }
+
+.social-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.social-circle:hover { transform: scale(1.1); }
+
+.footer-church {
+    position: absolute;
+    right: 20px;
+    bottom: 0;
+    width: 350px;
+    height: 90px;
+    opacity: 0.9;
 }

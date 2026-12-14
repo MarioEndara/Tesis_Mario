@@ -52,12 +52,16 @@ exports.registrarPersona = async (req, res) => {
 exports.consultarPersona = async (req, res) => {
     try {
         const { nombre } = req.query;
-        const resultados = await Usuario.find({
-            $or: [
-                { nombres: { $regex: nombre, $options: 'i' } },
-                { apellidos: { $regex: nombre, $options: 'i' } }
-            ]
-        });
+        const filtro = nombre
+            ? {
+                  $or: [
+                      { nombres: { $regex: nombre, $options: 'i' } },
+                      { apellidos: { $regex: nombre, $options: 'i' } }
+                  ]
+              }
+            : {};
+
+        const resultados = await Usuario.find(filtro);
         res.json(resultados);
     } catch (error) {
         res.status(500).json({ msg: "Error en la consulta" });

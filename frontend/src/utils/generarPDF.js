@@ -1,30 +1,26 @@
+// generarPDF.js
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable'; // Importamos la función directamente
+import autoTable from 'jspdf-autotable';
 
 export const generarActaMatrimonio = (data) => {
     const doc = new jsPDF();
     const logoUrl = '/assets/encabezado.png';
 
-    // 1. Agregar Encabezado
-    // Intentamos cargar la imagen (si da error, el PDF seguirá adelante con el texto)
     try {
         doc.addImage(logoUrl, 'PNG', 15, 10, 180, 40);
     } catch (e) {
         console.warn("No se pudo cargar el logo, generando solo texto.");
     }
 
-    // 2. Título
     doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
     doc.text("ACTA DE MATRIMONIO", 105, 65, { align: "center" });
 
-    // 3. Cuerpo
     doc.setFont("helvetica", "normal");
     doc.setFontSize(12);
     doc.text("Certificamos que en los archivos parroquiales consta el matrimonio de:", 20, 80);
 
-    // 4. TABLA DE DATOS (Aquí está el cambio de la función)
-    autoTable(doc, { // <-- Usamos autoTable(doc, {...}) en lugar de doc.autoTable
+    autoTable(doc, {
         startY: 90,
         theme: 'grid',
         body: [
@@ -40,16 +36,12 @@ export const generarActaMatrimonio = (data) => {
         styles: { fontSize: 11 }
     });
 
-    // 5. Firmas
     const finalY = doc.lastAutoTable.finalY + 35;
     doc.line(60, finalY, 150, finalY);
     doc.text("Párroco / Secretario", 105, finalY + 7, { align: "center" });
 
-    // 6. Descargar
     doc.save(`Acta_Matrimonio_${data.apellidoEsposo}.pdf`);
 };
-
-// BAUTISMO
 
 export const generarActaBautismo = (data) => {
     const doc = new jsPDF();
@@ -88,7 +80,6 @@ export const generarActaBautismo = (data) => {
 
     doc.save(`Fe_Bautismo_${data.apellidoNiño}.pdf`);
 };
-//Catequesis
 
 export const generarCertificadoCatequesis = (data) => {
     const doc = new jsPDF();
@@ -117,6 +108,8 @@ export const generarCertificadoCatequesis = (data) => {
             ['Nivel de Catequesis:', data.nivel],
             ['Representante:', data.nombreRepresentante],
             ['Fecha de Inscripción:', data.fechaInscripcion ? new Date(data.fechaInscripcion).toLocaleDateString() : new Date().toLocaleDateString()],
+            ['Estado Requisitos:', data.requisitos?.estadoRequisitos || 'Pendientes'],
+            ['Estado Pago:', data.pago?.estadoPago || 'Pendiente']
         ],
         styles: { fontSize: 11, cellPadding: 5 }
     });
@@ -126,4 +119,41 @@ export const generarCertificadoCatequesis = (data) => {
     doc.text("Firma del Catequista / Secretaría", 105, finalY + 7, { align: "center" });
 
     doc.save(`Inscripcion_Catequesis_${data.apellidoEstudiante}.pdf`);
+};
+
+export const generarReporteGeneralCatequesis = (listaAlumnos) => {
+    const doc = new jsPDF();
+    const logoUrl = '/assets/encabezado.png';
+
+    try {
+        doc.addImage(logoUrl, 'PNG', 15, 10, 180, 40);
+    } catch (e) {
+        console.warn("Logo no encontrado");
+    }
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text("REPORTE CONSOLIDADO DE CATEQUESIS", 105, 65, { align: "center" });
+
+    const datosTabla = listaAlumnos.map(a => [
+        `${a.apellidoEstudiante} ${a.nombreEstudiante}`,
+        a.cedulaEstudiante,
+        a.nivel,
+        a.requisitos?.estadoRequisitos || 'Pendientes',
+        a.pago?.estadoPago || 'Pendiente'
+    ]);
+
+    autoTable(doc, {
+        startY: 75,
+        theme: 'grid',
+        head: [['Estudiante', 'Cédula', 'Nivel', 'Requisitos', 'Pago']],
+        body: datosTabla,
+        styles: { fontSize: 10, cellPadding: 4 }
+    });
+
+    const finalY = doc.lastAutoTable.finalY + 30;
+    doc.line(60, finalY, 150, finalY);
+    doc.text("Secretaría Parroquial", 105, finalY + 7, { align: "center" });
+
+    doc.save(`Reporte_General_Catequesis.pdf`);
 };

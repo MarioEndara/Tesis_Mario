@@ -1,4 +1,4 @@
-// Controlador de catequesis con filtro de cursos por catequista y gestión de asistencias
+// Controlador de catequesis con filtro por catequista, asistencias, verificación de requisitos y registro de pagos
 const Catequesis = require('../models/Catequesis');
 const jwt = require('jsonwebtoken');
 
@@ -68,6 +68,53 @@ exports.actualizarInscripcion = async (req, res) => {
     } catch (error) {
         console.log(error);
         res.status(500).send('Error al actualizar la inscripción');
+    }
+};
+
+exports.actualizarRequisitosYPago = async (req, res) => {
+    try {
+        const { requisitos, pago } = req.body;
+        const inscripcion = await Catequesis.findById(req.params.id);
+
+        if (!inscripcion) {
+            return res.status(404).json({ msg: "Inscripción no encontrada" });
+        }
+
+        if (requisitos) {
+            const todosEntregados = 
+                Boolean(requisitos.feBautismo) &&
+                Boolean(requisitos.copiaCedulaEstudiante) &&
+                Boolean(requisitos.copiaCedulaRepresentante) &&
+                Boolean(requisitos.fichaInscripcion);
+
+            inscripcion.requisitos = {
+                feBautismo: Boolean(requisitos.feBautismo),
+                archivoBautismo: requisitos.archivoBautismo || '',
+                copiaCedulaEstudiante: Boolean(requisitos.copiaCedulaEstudiante),
+                archivoCedulaEstudiante: requisitos.archivoCedulaEstudiante || '',
+                copiaCedulaRepresentante: Boolean(requisitos.copiaCedulaRepresentante),
+                archivoCedulaRepresentante: requisitos.archivoCedulaRepresentante || '',
+                fichaInscripcion: Boolean(requisitos.fichaInscripcion),
+                archivoFicha: requisitos.archivoFicha || '',
+                estadoRequisitos: todosEntregados ? 'Completos' : 'Pendientes'
+            };
+        }
+
+        if (pago) {
+            inscripcion.pago = {
+                estadoPago: pago.estadoPago || 'Pendiente',
+                monto: Number(pago.monto) || 0,
+                comprobante: pago.comprobante || '',
+                fechaPago: pago.estadoPago !== 'Pendiente' ? (pago.fechaPago || new Date()) : null,
+                observacion: pago.observacion || ''
+            };
+        }
+
+        await inscripcion.save();
+        res.json({ msg: "Requisitos y estado de pago actualizados correctamente", inscripcion });
+    } catch (error) {
+        console.log(error);
+        res.status(500).send('Error al actualizar requisitos y pago');
     }
 };
 
