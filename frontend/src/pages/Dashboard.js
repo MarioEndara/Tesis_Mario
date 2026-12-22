@@ -118,7 +118,7 @@ const Dashboard = () => {
                             <div><h3 style={{ margin: 0, color: '#333' }}>Mis Cursos y Aulas</h3><small style={{ color: '#888' }}>Paralelos asignados</small></div>
                         </div>
 
-                        <div style={styles.card} onClick={() => navigate('/consultar-catequesis')}>
+                        <div style={styles.card} onClick={() => navigate('/mis-catequizados')}>
                             <div style={styles.iconCircle}>📋</div>
                             <div><h3 style={{ margin: 0, color: '#333' }}>Mis Catequizados</h3><small style={{ color: '#888' }}>Consulta de alumnos asignados</small></div>
                         </div>

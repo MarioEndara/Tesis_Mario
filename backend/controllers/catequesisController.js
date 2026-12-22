@@ -2,7 +2,6 @@
 const Catequesis = require('../models/Catequesis');
 const jwt = require('jsonwebtoken');
 
-
 exports.crearInscripcion = async (req, res) => {
     try {
         const { cedulaEstudiante } = req.body;
@@ -12,6 +11,9 @@ exports.crearInscripcion = async (req, res) => {
         }
 
         const datos = { ...req.body };
+        if (datos.catequista === '') {
+            datos.catequista = null;
+        }
         if (!datos.catequista) {
             const token = req.header('x-auth-token') || req.header('Authorization')?.replace('Bearer ', '');
             const secreto = process.env.SECRETA || process.env.JWT_SECRET;
@@ -35,7 +37,6 @@ exports.crearInscripcion = async (req, res) => {
         res.status(500).send('Error al inscribir');
     }
 };
-
 
 exports.obtenerInscritos = async (req, res) => {
     try {
@@ -67,6 +68,26 @@ exports.obtenerInscritos = async (req, res) => {
     }
 };
 
+exports.obtenerMisCatequizados = async (req, res) => {
+    try {
+        const usuarioId = req.usuario?.id || req.usuario?._id;
+        if (!usuarioId) {
+            return res.status(401).json({ msg: 'Usuario no autenticado.' });
+        }
+
+        console.log('Buscando catequizados para catequista:', usuarioId);
+
+        const alumnos = await Catequesis.find({ catequista: usuarioId })
+            .populate('catequista', 'nombres apellidos email rol')
+            .sort({ apellidoEstudiante: 1, nombreEstudiante: 1 });
+
+        res.json(alumnos);
+    } catch (error) {
+        console.error('Error al obtener mis catequizados:', error);
+        res.status(500).json({ msg: 'Error al cargar los alumnos asignados.' });
+    }
+};
+
 exports.obtenerInscritoPorId = async (req, res) => {
     try {
         const inscrito = await Catequesis.findById(req.params.id).populate('catequista', 'nombres apellidos email');
@@ -82,9 +103,14 @@ exports.obtenerInscritoPorId = async (req, res) => {
 
 exports.actualizarInscripcion = async (req, res) => {
     try {
+        const datosActualizados = { ...req.body };
+        if (datosActualizados.catequista === '') {
+            datosActualizados.catequista = null;
+        }
+
         const actualizado = await Catequesis.findByIdAndUpdate(
             req.params.id,
-            { $set: req.body },
+            { $set: datosActualizados },
             { new: true }
         );
         res.json({ msg: 'Inscripción actualizada correctamente', actualizado });

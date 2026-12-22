@@ -33,12 +33,36 @@ const estadoInicialForm = {
     }
 };
 
+const obtenerRolDesdeStorage = () => {
+    const directo = localStorage.getItem('rol');
+    if (directo) return directo.toLowerCase();
+
+    for (const clave of ['usuario', 'user', 'operador']) {
+        const raw = localStorage.getItem(clave);
+        if (!raw) continue;
+        try {
+            const parsed = JSON.parse(raw);
+            const rol = parsed?.rol || parsed?.usuario?.rol;
+            if (rol) return String(rol).toLowerCase();
+        } catch (_) {
+            // Ignorar si no es JSON válido
+        }
+    }
+    return '';
+};
+
 const InscribirCatequesis = () => {
     const { id } = useParams();
     const navigate = useNavigate();
 
     const [catequistas, setCatequistas] = useState([]);
     const [formData, setFormData] = useState(estadoInicialForm);
+
+    const rolUsuario = obtenerRolDesdeStorage();
+    const puedeAsignarCatequista =
+        rolUsuario.includes('administrador') ||
+        rolUsuario.includes('admin') ||
+        rolUsuario.includes('secretario');
 
     const {
         nombreEstudiante, apellidoEstudiante, cedulaEstudiante,
@@ -50,8 +74,12 @@ const InscribirCatequesis = () => {
     useEffect(() => {
         const cargarCatequistas = async () => {
             const token = localStorage.getItem('token');
-            const headers = token ? { 'x-auth-token': token } : {};
+            const headers = token
+                ? { 'x-auth-token': token, Authorization: `Bearer ${token}` }
+                : {};
+
             const rutas = [
+                'http://localhost:5000/api/auth/catequistas',
                 'http://localhost:5000/api/usuarios',
                 'http://localhost:5000/api/operadores'
             ];
@@ -61,17 +89,20 @@ const InscribirCatequesis = () => {
                     const res = await axios.get(ruta, { headers });
                     const lista = Array.isArray(res.data)
                         ? res.data
-                        : (res.data.usuarios || res.data.operadores || []);
-                    const soloCatequistas = lista.filter(
-                        u => (u.rol || '').toLowerCase() === 'catequista'
-                    );
+                        : (res.data.catequistas || res.data.usuarios || res.data.operadores || []);
+
+                    const soloCatequistas = lista.filter(u => {
+                        if (!u.rol) return ruta.endsWith('/catequistas');
+                        return String(u.rol).toLowerCase().includes('catequista');
+                    });
+
                     if (soloCatequistas.length > 0 || ruta === rutas[rutas.length - 1]) {
                         setCatequistas(soloCatequistas);
                         return;
                     }
                 } catch (error) {
                     if (ruta === rutas[rutas.length - 1]) {
-                        console.error("No se pudo cargar la lista de catequistas", error);
+                        console.error('No se pudo cargar la lista de catequistas', error);
                     }
                 }
             }
@@ -80,7 +111,12 @@ const InscribirCatequesis = () => {
         const obtenerAlumno = async () => {
             if (!id) return;
             try {
-                const res = await axios.get(`http://localhost:5000/api/catequesis/${id}`);
+                const token = localStorage.getItem('token');
+                const headers = token
+                    ? { 'x-auth-token': token, Authorization: `Bearer ${token}` }
+                    : {};
+
+                const res = await axios.get(`http://localhost:5000/api/catequesis/${id}`, { headers });
                 const d = res.data;
                 const catequistaId = typeof d.catequista === 'object'
                     ? (d.catequista?._id || '')
@@ -112,7 +148,7 @@ const InscribirCatequesis = () => {
                     }
                 });
             } catch (error) {
-                console.error("Error al cargar datos", error);
+                console.error('Error al cargar datos', error);
             }
         };
 
@@ -169,7 +205,9 @@ const InscribirCatequesis = () => {
         e.preventDefault();
         try {
             const token = localStorage.getItem('token');
-            const headers = token ? { 'x-auth-token': token } : {};
+            const headers = token
+                ? { 'x-auth-token': token, Authorization: `Bearer ${token}` }
+                : {};
 
             if (id) {
                 await axios.put(
@@ -194,7 +232,7 @@ const InscribirCatequesis = () => {
                     },
                     { headers }
                 );
-                alert("¡Inscripción, requisitos y pagos actualizados correctamente!");
+                alert('¡Inscripción, requisitos y pagos actualizados correctamente!');
                 navigate('/consultar-catequesis');
             } else {
                 const payload = {
@@ -206,7 +244,7 @@ const InscribirCatequesis = () => {
                 setFormData(estadoInicialForm);
             }
         } catch (error) {
-            alert(error.response?.data?.msg || "Error al procesar");
+            alert(error.response?.data?.msg || 'Error al procesar');
         }
     };
 
@@ -237,14 +275,16 @@ const InscribirCatequesis = () => {
                     <option value="C">Paralelo C</option>
                 </select>
 
-                <select name="catequista" value={catequista} onChange={onChange} style={{ gridColumn: '1 / span 2', padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }}>
-                    <option value="">-- Asignar Catequista (opcional) --</option>
-                    {catequistas.map(cat => (
-                        <option key={cat._id} value={cat._id}>
-                            {cat.nombres || cat.nombre || ''} {cat.apellidos || ''} {cat.email ? `(${cat.email})` : ''}
-                        </option>
-                    ))}
-                </select>
+                {puedeAsignarCatequista && (
+                    <select name="catequista" value={catequista} onChange={onChange} style={{ gridColumn: '1 / span 2', padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }}>
+                        <option value="">-- Asignar Catequista (opcional) --</option>
+                        {catequistas.map(cat => (
+                            <option key={cat._id} value={cat._id}>
+                                {cat.nombres || cat.nombre || ''} {cat.apellidos || ''} {cat.email ? `(${cat.email})` : ''}
+                            </option>
+                        ))}
+                    </select>
+                )}
 
                 <input type="text" name="nombreRepresentante" placeholder="Nombre del Representante" value={nombreRepresentante} onChange={onChange} required style={{ padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }} />
                 <input type="text" name="telefonoRepresentante" placeholder="Teléfono de Contacto" value={telefonoRepresentante} onChange={onChange} required style={{ padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }} />

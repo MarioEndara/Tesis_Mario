@@ -11,6 +11,7 @@ import RegistrarBautismo from './pages/RegistrarBautismo';
 import ConsultarBautismo from './pages/ConsultarBautismo';
 import InscribirCatequesis from './pages/InscribirCatequesis';
 import ConsultarCatequesis from './pages/ConsultarCatequesis';
+import MisCatequizados from './pages/MisCatequizados';
 import RegistrarMatrimonio from './pages/RegistrarMatrimonio';
 import ConsultarMatrimonio from './pages/ConsultarMatrimonio';
 
@@ -28,6 +29,7 @@ function App() {
         <Route path="/consultar-bautismo" element={<ConsultarBautismo />} />
         <Route path="/inscribir-catequesis/:id?" element={<InscribirCatequesis />} />
         <Route path="/consultar-catequesis" element={<ConsultarCatequesis />} />
+        <Route path="/mis-catequizados" element={<RutaPrivada><MisCatequizados /></RutaPrivada>} />
         <Route path="/registrar-matrimonio/:id?" element={<RegistrarMatrimonio />} />
         <Route path="/consultar-matrimonio" element={<ConsultarMatrimonio />} />
       </Routes>

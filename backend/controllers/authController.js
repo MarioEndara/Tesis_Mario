@@ -246,3 +246,16 @@ exports.rechazarUsuario = async (req, res) => {
         res.status(500).send('Error al rechazar la cuenta');
     }
 };
+exports.obtenerCatequistas = async (req, res) => {
+    try {
+        const catequistas = await Operador.find(
+            { rol: { $regex: /^catequista$/i }, activo: true },
+            '_id nombres apellidos email'
+        ).sort({ apellidos: 1, nombres: 1 });
+
+        return res.json(catequistas);
+    } catch (error) {
+        console.error('Error al obtener catequistas:', error);
+        return res.status(500).json({ msg: 'Error al cargar la lista de catequistas.' });
+    }
+};

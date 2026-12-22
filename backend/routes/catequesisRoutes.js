@@ -2,8 +2,34 @@
 const express = require('express');
 const router = express.Router();
 const path = require('path');
+const jwt = require('jsonwebtoken');
 const catequesisController = require('../controllers/catequesisController');
 const uploadDocumentos = require(path.join(__dirname, '../middleware/documentosPDF'));
+
+const auth = (req, res, next) => {
+    const token =
+        req.header('x-auth-token') ||
+        req.header('Authorization')?.replace(/^Bearer\s+/i, '');
+
+    if (!token) {
+        return res.status(401).json({ msg: 'No hay token, permiso denegado.' });
+    }
+
+    const secreto = process.env.SECRETA || process.env.JWT_SECRET;
+    if (!secreto) {
+        return res.status(500).json({ msg: 'Error en el servidor: falta clave JWT.' });
+    }
+
+    try {
+        const cifrado = jwt.verify(token, secreto);
+        req.usuario = cifrado.usuario || cifrado.user || cifrado;
+        next();
+    } catch (error) {
+        return res.status(401).json({ msg: 'Token no válido.' });
+    }
+};
+
+router.get('/mis-catequizados', auth, catequesisController.obtenerMisCatequizados);
 
 router.post('/', catequesisController.crearInscripcion);
 router.get('/', catequesisController.obtenerInscritos);
