@@ -1,22 +1,41 @@
-// Controlador de catequesis con filtro por catequista, asistencias, verificación de requisitos y registro de pagos
+// Controlador de catequesis con filtro por catequista, asistencias, requisitos, pagos y estado académico.
 const Catequesis = require('../models/Catequesis');
 const jwt = require('jsonwebtoken');
+
 
 exports.crearInscripcion = async (req, res) => {
     try {
         const { cedulaEstudiante } = req.body;
-        let existente = await Catequesis.findOne({ cedulaEstudiante });
+        const existente = await Catequesis.findOne({ cedulaEstudiante });
         if (existente) {
-            return res.status(400).json({ msg: "El estudiante ya está inscrito en Catequesis." });
+            return res.status(400).json({ msg: 'El estudiante ya está inscrito en Catequesis.' });
         }
-        const nuevaInscripcion = new Catequesis(req.body);
+
+        const datos = { ...req.body };
+        if (!datos.catequista) {
+            const token = req.header('x-auth-token') || req.header('Authorization')?.replace('Bearer ', '');
+            const secreto = process.env.SECRETA || process.env.JWT_SECRET;
+            if (token && secreto) {
+                try {
+                    const cifrado = jwt.verify(token, secreto);
+                    if (cifrado.usuario?.rol?.toLowerCase() === 'catequista') {
+                        datos.catequista = cifrado.usuario.id;
+                    }
+                } catch (_) {
+                    
+                }
+            }
+        }
+
+        const nuevaInscripcion = new Catequesis(datos);
         await nuevaInscripcion.save();
-        res.json({ msg: "Inscripción a Catequesis realizada con éxito" });
+        res.json({ msg: 'Inscripción a Catequesis realizada con éxito', inscripcion: nuevaInscripcion });
     } catch (error) {
         console.log(error);
         res.status(500).send('Error al inscribir');
     }
 };
+
 
 exports.obtenerInscritos = async (req, res) => {
     try {
@@ -25,18 +44,22 @@ exports.obtenerInscritos = async (req, res) => {
 
         if (token) {
             try {
-                const cifrado = jwt.verify(token, process.env.SECRETA);
+                const secreto = process.env.SECRETA || process.env.JWT_SECRET;
+                const cifrado = jwt.verify(token, secreto);
                 if (cifrado.usuario && cifrado.usuario.rol && cifrado.usuario.rol.toLowerCase() === 'catequista') {
                     filtro.catequista = cifrado.usuario.id;
                 }
             } catch (err) {
+                console.error('Error JWT:', err.name, '-', err.message, '| secretoExiste:', Boolean(process.env.SECRETA || process.env.JWT_SECRET));
                 return res.status(401).json({ msg: 'Token no válido' });
             }
         }
 
+        console.log('Filtro catequesis:', filtro);
         const inscritos = await Catequesis.find(filtro)
             .populate('catequista', 'nombres apellidos email')
             .sort({ fechaInscripcion: -1 });
+        console.log('Cantidad encontrada:', inscritos.length);
         res.json(inscritos);
     } catch (error) {
         console.log(error);
@@ -48,7 +71,7 @@ exports.obtenerInscritoPorId = async (req, res) => {
     try {
         const inscrito = await Catequesis.findById(req.params.id).populate('catequista', 'nombres apellidos email');
         if (!inscrito) {
-            return res.status(404).json({ msg: "Inscripción no encontrada" });
+            return res.status(404).json({ msg: 'Inscripción no encontrada' });
         }
         res.json(inscrito);
     } catch (error) {
@@ -64,7 +87,7 @@ exports.actualizarInscripcion = async (req, res) => {
             { $set: req.body },
             { new: true }
         );
-        res.json({ msg: "Inscripción actualizada correctamente", actualizado });
+        res.json({ msg: 'Inscripción actualizada correctamente', actualizado });
     } catch (error) {
         console.log(error);
         res.status(500).send('Error al actualizar la inscripción');
@@ -77,11 +100,11 @@ exports.actualizarRequisitosYPago = async (req, res) => {
         const inscripcion = await Catequesis.findById(req.params.id);
 
         if (!inscripcion) {
-            return res.status(404).json({ msg: "Inscripción no encontrada" });
+            return res.status(404).json({ msg: 'Inscripción no encontrada' });
         }
 
         if (requisitos) {
-            const todosEntregados = 
+            const todosEntregados =
                 Boolean(requisitos.feBautismo) &&
                 Boolean(requisitos.copiaCedulaEstudiante) &&
                 Boolean(requisitos.copiaCedulaRepresentante) &&
@@ -111,7 +134,7 @@ exports.actualizarRequisitosYPago = async (req, res) => {
         }
 
         await inscripcion.save();
-        res.json({ msg: "Requisitos y estado de pago actualizados correctamente", inscripcion });
+        res.json({ msg: 'Requisitos y estado de pago actualizados correctamente', inscripcion });
     } catch (error) {
         console.log(error);
         res.status(500).send('Error al actualizar requisitos y pago');
@@ -124,7 +147,7 @@ exports.registrarAsistencia = async (req, res) => {
         const inscripcion = await Catequesis.findById(req.params.id);
 
         if (!inscripcion) {
-            return res.status(404).json({ msg: "Inscripción no encontrada" });
+            return res.status(404).json({ msg: 'Inscripción no encontrada' });
         }
 
         const fechaConsulta = fecha ? new Date(fecha).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
@@ -142,7 +165,7 @@ exports.registrarAsistencia = async (req, res) => {
         }
 
         await inscripcion.save();
-        res.json({ msg: "Asistencia registrada/actualizada correctamente", asistencias: inscripcion.asistencias });
+        res.json({ msg: 'Asistencia registrada/actualizada correctamente', asistencias: inscripcion.asistencias });
     } catch (error) {
         console.log(error);
         res.status(500).send('Error al registrar la asistencia');
@@ -153,12 +176,30 @@ exports.eliminarInscripcion = async (req, res) => {
     try {
         const inscripcion = await Catequesis.findById(req.params.id);
         if (!inscripcion) {
-            return res.status(404).json({ msg: "Inscripción no encontrada" });
+            return res.status(404).json({ msg: 'Inscripción no encontrada' });
         }
         await Catequesis.findByIdAndDelete(req.params.id);
-        res.json({ msg: "Inscripción eliminada correctamente" });
+        res.json({ msg: 'Inscripción eliminada correctamente' });
     } catch (error) {
         console.log(error);
         res.status(500).send('Error al eliminar la inscripción');
+    }
+};
+
+exports.actualizarEstadoAcademico = async (req, res) => {
+    try {
+        const { estadoAcademico } = req.body;
+        if (!['Pendientes', 'Aprobados', 'Reprobados'].includes(estadoAcademico)) {
+            return res.status(400).json({ message: 'Estado académico no válido.' });
+        }
+        const alumno = await Catequesis.findByIdAndUpdate(
+            req.params.id,
+            { estadoAcademico },
+            { new: true }
+        );
+        if (!alumno) return res.status(404).json({ message: 'Alumno no encontrado.' });
+        res.json(alumno);
+    } catch (error) {
+        res.status(500).json({ message: 'Error al actualizar el estado académico.' });
     }
 };

@@ -2,76 +2,121 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useParams, useNavigate } from 'react-router-dom';
 
+const estadoInicialForm = {
+    nombreEstudiante: '',
+    apellidoEstudiante: '',
+    cedulaEstudiante: '',
+    fechaNacimiento: '',
+    nivel: '',
+    paralelo: 'A',
+    catequista: '',
+    estadoAcademico: 'Pendientes',
+    nombreRepresentante: '',
+    telefonoRepresentante: '',
+    direccion: '',
+    requisitos: {
+        feBautismo: false,
+        archivoBautismo: '',
+        copiaCedulaEstudiante: false,
+        archivoCedulaEstudiante: '',
+        copiaCedulaRepresentante: false,
+        archivoCedulaRepresentante: '',
+        fichaInscripcion: false,
+        archivoFicha: '',
+        estadoRequisitos: 'Pendientes'
+    },
+    pago: {
+        estadoPago: 'Pendiente',
+        monto: 0,
+        comprobante: '',
+        observacion: ''
+    }
+};
+
 const InscribirCatequesis = () => {
     const { id } = useParams();
     const navigate = useNavigate();
 
-    const [formData, setFormData] = useState({
-        nombreEstudiante: '',
-        apellidoEstudiante: '',
-        cedulaEstudiante: '',
-        fechaNacimiento: '',
-        nivel: '',
-        nombreRepresentante: '',
-        telefonoRepresentante: '',
-        direccion: '',
-        requisitos: {
-            feBautismo: false,
-            archivoBautismo: '',
-            copiaCedulaEstudiante: false,
-            archivoCedulaEstudiante: '',
-            copiaCedulaRepresentante: false,
-            archivoCedulaRepresentante: '',
-            fichaInscripcion: false,
-            archivoFicha: '',
-            estadoRequisitos: 'Pendientes'
-        },
-        pago: {
-            estadoPago: 'Pendiente',
-            monto: 0,
-            comprobante: '',
-            observacion: ''
-        }
-    });
+    const [catequistas, setCatequistas] = useState([]);
+    const [formData, setFormData] = useState(estadoInicialForm);
 
-    const { 
-        nombreEstudiante, apellidoEstudiante, cedulaEstudiante, 
-        fechaNacimiento, nivel, nombreRepresentante, 
-        telefonoRepresentante, direccion, requisitos, pago 
+    const {
+        nombreEstudiante, apellidoEstudiante, cedulaEstudiante,
+        fechaNacimiento, nivel, paralelo, catequista, estadoAcademico,
+        nombreRepresentante, telefonoRepresentante, direccion,
+        requisitos, pago
     } = formData;
 
     useEffect(() => {
-        const obtenerAlumno = async () => {
-            if (id) {
+        const cargarCatequistas = async () => {
+            const token = localStorage.getItem('token');
+            const headers = token ? { 'x-auth-token': token } : {};
+            const rutas = [
+                'http://localhost:5000/api/usuarios',
+                'http://localhost:5000/api/operadores'
+            ];
+
+            for (const ruta of rutas) {
                 try {
-                    const res = await axios.get(`http://localhost:5000/api/catequesis/${id}`);
-                    const d = res.data;
-                    setFormData({
-                        ...d,
-                        fechaNacimiento: d.fechaNacimiento ? d.fechaNacimiento.substring(0, 10) : '',
-                        requisitos: {
-                            feBautismo: d.requisitos?.feBautismo || false,
-                            archivoBautismo: d.requisitos?.archivoBautismo || '',
-                            copiaCedulaEstudiante: d.requisitos?.copiaCedulaEstudiante || false,
-                            archivoCedulaEstudiante: d.requisitos?.archivoCedulaEstudiante || '',
-                            copiaCedulaRepresentante: d.requisitos?.copiaCedulaRepresentante || false,
-                            archivoCedulaRepresentante: d.requisitos?.archivoCedulaRepresentante || '',
-                            fichaInscripcion: d.requisitos?.fichaInscripcion || false,
-                            archivoFicha: d.requisitos?.archivoFicha || '',
-                            estadoRequisitos: d.requisitos?.estadoRequisitos || 'Pendientes'
-                        },
-                        pago: d.pago || {
-                            estadoPago: 'Pendiente',
-                            monto: 0,
-                            comprobante: '',
-                            observacion: ''
-                        }
-                    });
+                    const res = await axios.get(ruta, { headers });
+                    const lista = Array.isArray(res.data)
+                        ? res.data
+                        : (res.data.usuarios || res.data.operadores || []);
+                    const soloCatequistas = lista.filter(
+                        u => (u.rol || '').toLowerCase() === 'catequista'
+                    );
+                    if (soloCatequistas.length > 0 || ruta === rutas[rutas.length - 1]) {
+                        setCatequistas(soloCatequistas);
+                        return;
+                    }
                 } catch (error) {
-                    console.error("Error al cargar datos", error);
+                    if (ruta === rutas[rutas.length - 1]) {
+                        console.error("No se pudo cargar la lista de catequistas", error);
+                    }
                 }
             }
         };
+
+        const obtenerAlumno = async () => {
+            if (!id) return;
+            try {
+                const res = await axios.get(`http://localhost:5000/api/catequesis/${id}`);
+                const d = res.data;
+                const catequistaId = typeof d.catequista === 'object'
+                    ? (d.catequista?._id || '')
+                    : (d.catequista || '');
+
+                setFormData({
+                    ...estadoInicialForm,
+                    ...d,
+                    paralelo: d.paralelo || 'A',
+                    catequista: catequistaId,
+                    estadoAcademico: d.estadoAcademico || 'Pendientes',
+                    fechaNacimiento: d.fechaNacimiento ? d.fechaNacimiento.substring(0, 10) : '',
+                    requisitos: {
+                        ...estadoInicialForm.requisitos,
+                        ...(d.requisitos || {}),
+                        feBautismo: d.requisitos?.feBautismo || false,
+                        archivoBautismo: d.requisitos?.archivoBautismo || '',
+                        copiaCedulaEstudiante: d.requisitos?.copiaCedulaEstudiante || false,
+                        archivoCedulaEstudiante: d.requisitos?.archivoCedulaEstudiante || '',
+                        copiaCedulaRepresentante: d.requisitos?.copiaCedulaRepresentante || false,
+                        archivoCedulaRepresentante: d.requisitos?.archivoCedulaRepresentante || '',
+                        fichaInscripcion: d.requisitos?.fichaInscripcion || false,
+                        archivoFicha: d.requisitos?.archivoFicha || '',
+                        estadoRequisitos: d.requisitos?.estadoRequisitos || 'Pendientes'
+                    },
+                    pago: {
+                        ...estadoInicialForm.pago,
+                        ...(d.pago || {})
+                    }
+                });
+            } catch (error) {
+                console.error("Error al cargar datos", error);
+            }
+        };
+
+        cargarCatequistas();
         obtenerAlumno();
     }, [id]);
 
@@ -123,28 +168,42 @@ const InscribirCatequesis = () => {
     const onSubmit = async e => {
         e.preventDefault();
         try {
+            const token = localStorage.getItem('token');
+            const headers = token ? { 'x-auth-token': token } : {};
+
             if (id) {
-                await axios.put(`http://localhost:5000/api/catequesis/${id}/requisitos-pago`, {
-                    requisitos,
-                    pago
-                });
-                await axios.put(`http://localhost:5000/api/catequesis/${id}`, {
-                    nombreEstudiante, apellidoEstudiante, cedulaEstudiante,
-                    fechaNacimiento, nivel, nombreRepresentante,
-                    telefonoRepresentante, direccion
-                });
+                await axios.put(
+                    `http://localhost:5000/api/catequesis/${id}/requisitos-pago`,
+                    { requisitos, pago },
+                    { headers }
+                );
+                await axios.put(
+                    `http://localhost:5000/api/catequesis/${id}`,
+                    {
+                        nombreEstudiante,
+                        apellidoEstudiante,
+                        cedulaEstudiante,
+                        fechaNacimiento,
+                        nivel,
+                        paralelo,
+                        catequista: catequista || null,
+                        estadoAcademico,
+                        nombreRepresentante,
+                        telefonoRepresentante,
+                        direccion
+                    },
+                    { headers }
+                );
                 alert("¡Inscripción, requisitos y pagos actualizados correctamente!");
                 navigate('/consultar-catequesis');
             } else {
-                const res = await axios.post('http://localhost:5000/api/catequesis', formData);
+                const payload = {
+                    ...formData,
+                    catequista: catequista || null
+                };
+                const res = await axios.post('http://localhost:5000/api/catequesis', payload, { headers });
                 alert(res.data.msg);
-                setFormData({
-                    nombreEstudiante: '', apellidoEstudiante: '', cedulaEstudiante: '',
-                    fechaNacimiento: '', nivel: '', nombreRepresentante: '',
-                    telefonoRepresentante: '', direccion: '',
-                    requisitos: { feBautismo: false, archivoBautismo: '', copiaCedulaEstudiante: false, archivoCedulaEstudiante: '', copiaCedulaRepresentante: false, archivoCedulaRepresentante: '', fichaInscripcion: false, archivoFicha: '', estadoRequisitos: 'Pendientes' },
-                    pago: { estadoPago: 'Pendiente', monto: 0, comprobante: '', observacion: '' }
-                });
+                setFormData(estadoInicialForm);
             }
         } catch (error) {
             alert(error.response?.data?.msg || "Error al procesar");
@@ -157,12 +216,12 @@ const InscribirCatequesis = () => {
                 {id ? 'EDITAR INSCRIPCIÓN Y SECRETARÍA' : 'INSCRIPCIÓN A CATEQUESIS'}
             </h2>
             <form onSubmit={onSubmit} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', backgroundColor: '#fff', padding: '20px', borderRadius: '10px', boxShadow: '0 0 10px rgba(0,0,0,0.1)' }}>
-                
+
                 <input type="text" name="nombreEstudiante" placeholder="Nombres del Estudiante" value={nombreEstudiante} onChange={onChange} required style={{ padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }} />
                 <input type="text" name="apellidoEstudiante" placeholder="Apellidos del Estudiante" value={apellidoEstudiante} onChange={onChange} required style={{ padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }} />
                 <input type="text" name="cedulaEstudiante" placeholder="Cédula" value={cedulaEstudiante} onChange={onChange} required style={{ padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }} />
                 <input type="date" name="fechaNacimiento" value={fechaNacimiento} onChange={onChange} required style={{ padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }} />
-                
+
                 <select name="nivel" value={nivel} onChange={onChange} required style={{ padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }}>
                     <option value="">-- Seleccionar Nivel --</option>
                     <option value="Nivel 1">Nivel 1 (Iniciación)</option>
@@ -172,17 +231,31 @@ const InscribirCatequesis = () => {
                     <option value="Confirmación 2">Confirmación 2</option>
                 </select>
 
+                <select name="paralelo" value={paralelo} onChange={onChange} style={{ padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }}>
+                    <option value="A">Paralelo A</option>
+                    <option value="B">Paralelo B</option>
+                    <option value="C">Paralelo C</option>
+                </select>
+
+                <select name="catequista" value={catequista} onChange={onChange} style={{ gridColumn: '1 / span 2', padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }}>
+                    <option value="">-- Asignar Catequista (opcional) --</option>
+                    {catequistas.map(cat => (
+                        <option key={cat._id} value={cat._id}>
+                            {cat.nombres || cat.nombre || ''} {cat.apellidos || ''} {cat.email ? `(${cat.email})` : ''}
+                        </option>
+                    ))}
+                </select>
+
                 <input type="text" name="nombreRepresentante" placeholder="Nombre del Representante" value={nombreRepresentante} onChange={onChange} required style={{ padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }} />
                 <input type="text" name="telefonoRepresentante" placeholder="Teléfono de Contacto" value={telefonoRepresentante} onChange={onChange} required style={{ padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }} />
-                
+
                 <input type="text" name="direccion" placeholder="Dirección" value={direccion} onChange={onChange} required style={{ gridColumn: '1 / span 2', padding: '10px', borderRadius: '5px', border: '1px solid #ccc' }} />
 
                 {id && (
                     <div style={{ gridColumn: '1 / span 2', backgroundColor: '#f9f9f9', padding: '15px', borderRadius: '8px', border: '1px solid #ddd' }}>
                         <h4 style={{ margin: '0 0 10px 0', color: '#2c3e50' }}>Verificación de Requisitos Parroquiales y Carga de PDF</h4>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
-                            
-                            {/* Fe de Bautismo */}
+
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', background: '#fff', padding: '10px', borderRadius: '5px', border: '1px solid #eee' }}>
                                 <label><input type="checkbox" name="feBautismo" checked={requisitos.feBautismo} onChange={onCheckboxChange} /> <strong>Fe de Bautismo</strong></label>
                                 {requisitos.archivoBautismo ? (
@@ -198,7 +271,6 @@ const InscribirCatequesis = () => {
                                 )}
                             </div>
 
-                            {/* Cédula Estudiante */}
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', background: '#fff', padding: '10px', borderRadius: '5px', border: '1px solid #eee' }}>
                                 <label><input type="checkbox" name="copiaCedulaEstudiante" checked={requisitos.copiaCedulaEstudiante} onChange={onCheckboxChange} /> <strong>Cédula Estudiante</strong></label>
                                 {requisitos.archivoCedulaEstudiante ? (
@@ -214,7 +286,6 @@ const InscribirCatequesis = () => {
                                 )}
                             </div>
 
-                            {/* Cédula Representante */}
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', background: '#fff', padding: '10px', borderRadius: '5px', border: '1px solid #eee' }}>
                                 <label><input type="checkbox" name="copiaCedulaRepresentante" checked={requisitos.copiaCedulaRepresentante} onChange={onCheckboxChange} /> <strong>Cédula Representante</strong></label>
                                 {requisitos.archivoCedulaRepresentante ? (
@@ -230,7 +301,6 @@ const InscribirCatequesis = () => {
                                 )}
                             </div>
 
-                            {/* Ficha Firmada */}
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', background: '#fff', padding: '10px', borderRadius: '5px', border: '1px solid #eee' }}>
                                 <label><input type="checkbox" name="fichaInscripcion" checked={requisitos.fichaInscripcion} onChange={onCheckboxChange} /> <strong>Ficha Firmada</strong></label>
                                 {requisitos.archivoFicha ? (
@@ -259,6 +329,18 @@ const InscribirCatequesis = () => {
                             <input type="text" name="comprobante" placeholder="Nro Comprobante" value={pago.comprobante} onChange={onPagoChange} style={{ padding: '8px', borderRadius: '5px', border: '1px solid #ccc' }} />
                             <input type="text" name="observacion" placeholder="Observación" value={pago.observacion} onChange={onPagoChange} style={{ padding: '8px', borderRadius: '5px', border: '1px solid #ccc' }} />
                         </div>
+
+                        <h4 style={{ margin: '20px 0 10px 0', color: '#2c3e50' }}>Estado Académico del Curso</h4>
+                        <select
+                            name="estadoAcademico"
+                            value={estadoAcademico}
+                            onChange={onChange}
+                            style={{ width: '100%', padding: '8px', borderRadius: '5px', border: '1px solid #ccc' }}
+                        >
+                            <option value="Pendientes">Pendientes</option>
+                            <option value="Aprobados">Aprobados</option>
+                            <option value="Reprobados">Reprobados</option>
+                        </select>
                     </div>
                 )}
 

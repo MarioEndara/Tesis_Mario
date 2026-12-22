@@ -118,17 +118,15 @@ exports.registrarUsuario = async (req, res) => {
     }
 };
 
+// Autentica al usuario, valida la clave secreta del entorno y registra el error exacto si falla.
 exports.autenticarUsuario = async (req, res) => {
     const { email, password } = req.body;
     try {
         let cuenta = await Operador.findOne({ email });
-        
         if (!cuenta) {
             cuenta = await Usuario.findOne({ email });
         }
-
         if (!cuenta) return res.status(400).json({ msg: "Usuario no encontrado" });
-
         if (cuenta.activo === false) {
             return res.status(400).json({ msg: 'Su cuenta aún no ha sido autorizada.' });
         }
@@ -136,26 +134,25 @@ exports.autenticarUsuario = async (req, res) => {
         const esCorrecto = await bcrypt.compare(password, cuenta.password);
         if (!esCorrecto) return res.status(400).json({ msg: "Contraseña incorrecta" });
 
+        const secreto = process.env.SECRETA || process.env.JWT_SECRET;
+        if (!secreto) {
+            console.error('Falta SECRETA/JWT_SECRET en el entorno');
+            return res.status(500).json({ msg: 'Error en el servidor: falta clave JWT' });
+        }
+
         const rolAsignado = cuenta.rol || 'Usuario';
+        const payload = { usuario: { id: cuenta.id, rol: rolAsignado } };
 
-        const payload = { 
-            usuario: { 
-                id: cuenta.id,
-                rol: rolAsignado
-            } 
-        };
-
-        jwt.sign(payload, process.env.SECRETA, { expiresIn: '8h' }, (error, token) => {
-            if (error) throw error;
-            res.json({ 
-                token, 
-                rol: rolAsignado,
-                nombres: cuenta.nombres 
-            });
+        jwt.sign(payload, secreto, { expiresIn: '8h' }, (error, token) => {
+            if (error) {
+                console.error('Error al firmar JWT:', error);
+                return res.status(500).json({ msg: 'Error en el servidor al generar token' });
+            }
+            res.json({ token, rol: rolAsignado, nombres: cuenta.nombres });
         });
     } catch (error) {
-        console.error(error);
-        res.status(500).send('Error al autenticar');
+        console.error('Error en autenticarUsuario:', error);
+        res.status(500).json({ msg: 'Error en el servidor' });
     }
 };
 

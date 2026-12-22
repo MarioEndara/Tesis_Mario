@@ -1,4 +1,4 @@
-// Coneccion con la base de datos, Middlewares, rutas
+// Montaje de rutas de la API con un solo comentario al inicio.
 const express = require('express');
 const conectarDB = require('./config/db');
 const cors = require('cors');
@@ -14,7 +14,6 @@ conectarDB().then(async () => {
 
 app.use(cors());
 app.use(express.json());
-
 
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 

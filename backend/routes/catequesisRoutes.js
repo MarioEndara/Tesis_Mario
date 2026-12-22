@@ -1,3 +1,4 @@
+// Rutas de catequesis, asistencia y actualización de estado académico para el rol catequista.
 const express = require('express');
 const router = express.Router();
 const path = require('path');
@@ -10,6 +11,7 @@ router.get('/:id', catequesisController.obtenerInscritoPorId);
 router.put('/:id', catequesisController.actualizarInscripcion);
 router.put('/:id/requisitos-pago', uploadDocumentos, catequesisController.actualizarRequisitosYPago);
 router.put('/:id/asistencia', catequesisController.registrarAsistencia);
+router.patch('/:id/estado', catequesisController.actualizarEstadoAcademico);
 router.delete('/:id', catequesisController.eliminarInscripcion);
 
 module.exports = router;
