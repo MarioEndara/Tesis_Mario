@@ -169,32 +169,72 @@ exports.actualizarRequisitosYPago = async (req, res) => {
 
 exports.registrarAsistencia = async (req, res) => {
     try {
-        const { fecha, estado } = req.body;
+        const { fecha, estado, observacion } = req.body;
         const inscripcion = await Catequesis.findById(req.params.id);
 
         if (!inscripcion) {
             return res.status(404).json({ msg: 'Inscripción no encontrada' });
         }
 
-        const fechaConsulta = fecha ? new Date(fecha).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+        const usuario = req.usuario || req.user || {};
+        const rol = String(usuario.rol || '').toLowerCase();
+        const esAdminOSecretario =
+            rol.includes('admin') ||
+            rol.includes('secretario') ||
+            rol.includes('coordinador');
+
+        if (!esAdminOSecretario) {
+            const usuarioId = String(
+                usuario.id || usuario._id || usuario.uid || usuario.idUsuario || ''
+            ).trim();
+            const catequistaAsignado = String(
+                inscripcion.catequista?._id || inscripcion.catequista || ''
+            ).trim();
+
+            if (!usuarioId || !catequistaAsignado || catequistaAsignado !== usuarioId) {
+                return res.status(403).json({
+                    msg: 'No tienes permiso para registrar asistencia de este catequizado.'
+                });
+            }
+        }
+
+        const fechaBase = fecha ? new Date(fecha) : new Date();
+        if (Number.isNaN(fechaBase.getTime())) {
+            return res.status(400).json({ msg: 'Fecha inválida' });
+        }
+
+        const fechaConsulta = fechaBase.toISOString().split('T')[0];
+        if (!Array.isArray(inscripcion.asistencias)) {
+            inscripcion.asistencias = [];
+        }
+
         const indiceExistente = inscripcion.asistencias.findIndex(
-            a => new Date(a.fecha).toISOString().split('T')[0] === fechaConsulta
+            a => a?.fecha && new Date(a.fecha).toISOString().split('T')[0] === fechaConsulta
         );
 
         if (indiceExistente !== -1) {
-            inscripcion.asistencias[indiceExistente].estado = estado;
+            inscripcion.asistencias[indiceExistente].estado =
+                estado || inscripcion.asistencias[indiceExistente].estado;
+            if (observacion !== undefined) {
+                inscripcion.asistencias[indiceExistente].observacion = observacion;
+            }
         } else {
             inscripcion.asistencias.push({
-                fecha: fecha ? new Date(fecha) : new Date(),
-                estado: estado || 'Presente'
+                fecha: fechaBase,
+                estado: estado || 'Presente',
+                observacion: observacion || ''
             });
         }
 
-        await inscripcion.save();
-        res.json({ msg: 'Asistencia registrada/actualizada correctamente', asistencias: inscripcion.asistencias });
+        await inscripcion.save({ validateModifiedOnly: true });
+
+        return res.json({
+            msg: 'Asistencia registrada/actualizada correctamente',
+            asistencias: inscripcion.asistencias
+        });
     } catch (error) {
-        console.log(error);
-        res.status(500).send('Error al registrar la asistencia');
+        console.log('ERROR registrarAsistencia:', error);
+        return res.status(500).json({ msg: 'Error al registrar la asistencia' });
     }
 };
 

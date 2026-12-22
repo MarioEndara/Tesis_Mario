@@ -36,8 +36,8 @@ router.get('/', catequesisController.obtenerInscritos);
 router.get('/:id', catequesisController.obtenerInscritoPorId);
 router.put('/:id', catequesisController.actualizarInscripcion);
 router.put('/:id/requisitos-pago', uploadDocumentos, catequesisController.actualizarRequisitosYPago);
-router.put('/:id/asistencia', catequesisController.registrarAsistencia);
-router.patch('/:id/estado', catequesisController.actualizarEstadoAcademico);
-router.delete('/:id', catequesisController.eliminarInscripcion);
+router.put('/:id/asistencia', auth, catequesisController.registrarAsistencia);
+router.patch('/:id/estado', auth, catequesisController.actualizarEstadoAcademico);
+router.delete('/:id', auth, catequesisController.eliminarInscripcion);
 
 module.exports = router;
