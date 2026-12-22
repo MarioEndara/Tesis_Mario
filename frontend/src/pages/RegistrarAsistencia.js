@@ -29,6 +29,19 @@ const obtenerSimbolo = (estado) => {
     return { icono: '—', texto: 'Sin registrar', color: '#95a5a6' };
 };
 
+const calcularResumenAlumno = (asistencias = []) => {
+    const lista = Array.isArray(asistencias) ? asistencias : [];
+    const presentes = lista.filter(a => a?.estado === 'Presente').length;
+    const faltas = lista.filter(a => a?.estado === 'Falta').length;
+    const justificadas = lista.filter(a => a?.estado === 'Justificada').length;
+    const total = lista.length;
+    const porcentaje = total > 0
+        ? Math.round(((presentes + justificadas) / total) * 100)
+        : 0;
+
+    return { total, presentes, faltas, justificadas, porcentaje };
+};
+
 const RegistrarAsistencia = () => {
     const navigate = useNavigate();
     const [fecha, setFecha] = useState(() => new Date().toISOString().split('T')[0]);
@@ -37,6 +50,7 @@ const RegistrarAsistencia = () => {
     const [borradores, setBorradores] = useState({});
     const [guardadosPorFecha, setGuardadosPorFecha] = useState({});
     const [guardandoId, setGuardandoId] = useState(null);
+    const [alumnoHistorial, setAlumnoHistorial] = useState(null);
     const [mensaje, setMensaje] = useState('');
 
     const cargarAlumnos = useCallback(async () => {
@@ -124,7 +138,7 @@ const RegistrarAsistencia = () => {
     });
 
     return (
-        <div style={{ padding: '30px', maxWidth: '960px', margin: 'auto' }}>
+        <div style={{ padding: '30px', maxWidth: '1080px', margin: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <h2 style={{ margin: 0, color: '#2c3e50' }}>REGISTRO DE ASISTENCIA</h2>
                 <button
@@ -165,13 +179,14 @@ const RegistrarAsistencia = () => {
                             <th style={{ padding: '12px' }}>Nivel / Paralelo</th>
                             <th style={{ padding: '12px' }}>Estado</th>
                             <th style={{ padding: '12px', textAlign: 'center' }}>Guardado</th>
+                            <th style={{ padding: '12px', textAlign: 'center' }}>Resumen</th>
                             <th style={{ padding: '12px' }}>Acción</th>
                         </tr>
                     </thead>
                     <tbody>
                         {filtrados.length === 0 ? (
                             <tr>
-                                <td colSpan="6" style={{ padding: '18px', textAlign: 'center', color: '#666' }}>
+                                <td colSpan="7" style={{ padding: '18px', textAlign: 'center', color: '#666' }}>
                                     No hay catequizados para mostrar.
                                 </td>
                             </tr>
@@ -180,6 +195,7 @@ const RegistrarAsistencia = () => {
                                 const estadoSeleccionado = borradores[alumno._id]?.estado || 'Presente';
                                 const estadoGuardado = guardadosPorFecha[alumno._id];
                                 const simbolo = obtenerSimbolo(estadoGuardado);
+                                const resumen = calcularResumenAlumno(alumno.asistencias);
                                 return (
                                     <tr
                                         key={alumno._id}
@@ -218,6 +234,27 @@ const RegistrarAsistencia = () => {
                                         >
                                             {simbolo.icono}
                                         </td>
+                                        <td style={{ padding: '10px 12px', textAlign: 'center', fontSize: '13px' }}>
+                                            <div>
+                                                <strong>{resumen.porcentaje}%</strong> ({resumen.presentes}P / {resumen.faltas}F / {resumen.justificadas}J)
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => setAlumnoHistorial(alumno)}
+                                                style={{
+                                                    marginTop: '4px',
+                                                    padding: '3px 8px',
+                                                    background: '#eef2f7',
+                                                    color: '#2c3e50',
+                                                    border: '1px solid #cbd5e1',
+                                                    borderRadius: '4px',
+                                                    cursor: 'pointer',
+                                                    fontSize: '12px'
+                                                }}
+                                            >
+                                                Ver historial ({resumen.total})
+                                            </button>
+                                        </td>
                                         <td style={{ padding: '10px 12px' }}>
                                             <button
                                                 type="button"
@@ -243,6 +280,75 @@ const RegistrarAsistencia = () => {
                     </tbody>
                 </table>
             </div>
+
+            {alumnoHistorial && (
+                <div
+                    style={{
+                        position: 'fixed',
+                        inset: 0,
+                        background: 'rgba(0,0,0,0.45)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 999
+                    }}
+                >
+                    <div
+                        style={{
+                            background: '#fff',
+                            padding: '24px',
+                            borderRadius: '8px',
+                            width: '92%',
+                            maxWidth: '560px',
+                            maxHeight: '80vh',
+                            overflowY: 'auto'
+                        }}
+                    >
+                        <h3 style={{ marginTop: 0, color: '#2c3e50' }}>
+                            Historial: {alumnoHistorial.apellidoEstudiante} {alumnoHistorial.nombreEstudiante}
+                        </h3>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                            <thead>
+                                <tr style={{ borderBottom: '2px solid #e2e8f0', textAlign: 'left' }}>
+                                    <th style={{ padding: '8px' }}>Fecha</th>
+                                    <th style={{ padding: '8px' }}>Estado</th>
+                                    <th style={{ padding: '8px' }}>Observación</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {[...(alumnoHistorial.asistencias || [])]
+                                    .sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
+                                    .map((reg, idx) => {
+                                        const sym = obtenerSimbolo(reg.estado);
+                                        return (
+                                            <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                                <td style={{ padding: '8px' }}>{normalizarFecha(reg.fecha)}</td>
+                                                <td style={{ padding: '8px' }}>{sym.icono} {reg.estado}</td>
+                                                <td style={{ padding: '8px', color: '#475569' }}>{reg.observacion || '—'}</td>
+                                            </tr>
+                                        );
+                                    })}
+                            </tbody>
+                        </table>
+                        <div style={{ marginTop: '16px', textAlign: 'right' }}>
+                            <button
+                                type="button"
+                                onClick={() => setAlumnoHistorial(null)}
+                                style={{
+                                    padding: '8px 14px',
+                                    background: '#2c3e50',
+                                    color: '#fff',
+                                    border: 'none',
+                                    borderRadius: '5px',
+                                    cursor: 'pointer'
+                                }}
+                            >
+                                Cerrar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

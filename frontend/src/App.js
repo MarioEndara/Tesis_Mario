@@ -14,6 +14,7 @@ import ConsultarCatequesis from './pages/ConsultarCatequesis';
 import MisCatequizados from './pages/MisCatequizados';
 import RegistrarMatrimonio from './pages/RegistrarMatrimonio';
 import ConsultarMatrimonio from './pages/ConsultarMatrimonio';
+import RegistrarAsistencia from './pages/RegistrarAsistencia';
 
 function App() {
   return (
@@ -32,6 +33,7 @@ function App() {
         <Route path="/mis-catequizados" element={<RutaPrivada><MisCatequizados /></RutaPrivada>} />
         <Route path="/registrar-matrimonio/:id?" element={<RegistrarMatrimonio />} />
         <Route path="/consultar-matrimonio" element={<ConsultarMatrimonio />} />
+        <Route path="/registrar-asistencia" element={<RegistrarAsistencia />} />
       </Routes>
     </Router>
   );

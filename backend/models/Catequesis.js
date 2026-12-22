@@ -9,6 +9,11 @@ const CatequesisSchema = mongoose.Schema({
     nivel: { type: String, required: true },
     paralelo: { type: String, default: 'A', trim: true },
     catequista: { type: mongoose.Schema.Types.ObjectId, ref: 'Operador', required: false },
+    periodo: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'PeriodoCatequetico',
+        default: null
+    },
     estadoAcademico: {
         type: String,
         enum: ['Pendientes', 'Aprobados', 'Reprobados'],
@@ -35,12 +40,12 @@ const CatequesisSchema = mongoose.Schema({
         fechaPago: { type: Date, required: false },
         observacion: { type: String, default: '', trim: true }
     },
-    
+
     asistencias: [{
-    fecha: { type: Date, default: Date.now },
-    estado: { type: String, enum: ['Presente', 'Falta', 'Justificada'], default: 'Presente' },
-    observacion: { type: String, default: '' }
-}],
+        fecha: { type: Date, default: Date.now },
+        estado: { type: String, enum: ['Presente', 'Falta', 'Justificada'], default: 'Presente' },
+        observacion: { type: String, default: '' }
+    }],
     fechaInscripcion: { type: Date, default: Date.now }
 });
 

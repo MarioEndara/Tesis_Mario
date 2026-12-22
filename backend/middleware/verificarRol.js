@@ -1,35 +1,48 @@
-// Middleware para validar que el usuario autenticado posea uno de los roles autorizados
+// Middleware para validar autenticación JWT y roles autorizados en rutas protegidas.
 const jwt = require('jsonwebtoken');
 
-const verificarRol = (rolesPermitidos) => {
+const verificarRol = (rolesPermitidos = []) => {
     return (req, res, next) => {
-        // Leer el token del header (soporta 'x-auth-token' o 'Authorization: Bearer ...')
-        const token = req.header('x-auth-token') || req.header('Authorization')?.replace('Bearer ', '');
+        const authHeader = req.header('Authorization') || '';
+        const token = req.header('x-auth-token') || (authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : authHeader);
 
         if (!token) {
             return res.status(401).json({ msg: 'No hay token, permiso denegado' });
         }
 
-        try {
-            // Verificar el token
-            const cifrado = jwt.verify(token, process.env.SECRETA);
-            req.usuario = cifrado.usuario;
+        if (!process.env.SECRETA) {
+            return res.status(500).json({ msg: 'Configuración de seguridad incompleta en el servidor' });
+        }
 
-            // El Administrador siempre tiene acceso total al sistema
-            if (req.usuario.rol === 'Administrador') {
+        try {
+            const cifrado = jwt.verify(token, process.env.SECRETA);
+            const usuario = cifrado.usuario || cifrado.user || cifrado;
+
+            if (!usuario || !usuario.rol) {
+                return res.status(401).json({ msg: 'Token sin información de usuario válida' });
+            }
+
+            req.usuario = usuario;
+            req.user = usuario;
+
+            const rolNormalizado = String(usuario.rol).toLowerCase();
+            if (rolNormalizado === 'administrador' || rolNormalizado === 'admin') {
                 return next();
             }
 
-            // Verificar si el rol del usuario está dentro de los permitidos para esta ruta
-            if (!rolesPermitidos.includes(req.usuario.rol)) {
-                return res.status(403).json({ 
-                    msg: `Acceso denegado. Se requiere perfil: ${rolesPermitidos.join(' o ')}` 
+            const permitidos = Array.isArray(rolesPermitidos)
+                ? rolesPermitidos.map((r) => String(r).toLowerCase())
+                : [];
+
+            if (!permitidos.includes(rolNormalizado)) {
+                return res.status(403).json({
+                    msg: `Acceso denegado. Se requiere perfil: ${rolesPermitidos.join(' o ')}`
                 });
             }
 
-            next();
+            return next();
         } catch (error) {
-            res.status(401).json({ msg: 'Token no válido o expirado' });
+            return res.status(401).json({ msg: 'Token no válido o expirado' });
         }
     };
 };
