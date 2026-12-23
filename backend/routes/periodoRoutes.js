@@ -5,13 +5,15 @@ const verificarRol = require('../middleware/verificarRol');
 const {
     listarPeriodos,
     crearPeriodo,
-    cambiarEstadoPeriodo
+    cambiarEstadoPeriodo,
+    actualizarPeriodo
 } = require('../controllers/periodoController');
 
-const rolesGestion = ['Administrador', 'Secretario', 'Coordinador'];
+const rolesGestion = ['Administrador', 'Secretario', 'Secretario/a', 'Coordinador'];
 
 router.get('/', verificarRol(rolesGestion), listarPeriodos);
 router.post('/', verificarRol(rolesGestion), crearPeriodo);
+router.put('/:id', verificarRol(rolesGestion), actualizarPeriodo);
 router.patch('/:id/estado', verificarRol(rolesGestion), cambiarEstadoPeriodo);
 
 module.exports = router;

@@ -25,13 +25,23 @@ const verificarRol = (rolesPermitidos = []) => {
             req.usuario = usuario;
             req.user = usuario;
 
-            const rolNormalizado = String(usuario.rol).toLowerCase();
+            const normalizarRol = (rol) =>
+                String(rol || '')
+                    .trim()
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '');
+
+            req.usuario = usuario;
+            req.user = usuario;
+
+            const rolNormalizado = normalizarRol(usuario.rol);
             if (rolNormalizado === 'administrador' || rolNormalizado === 'admin') {
                 return next();
             }
 
             const permitidos = Array.isArray(rolesPermitidos)
-                ? rolesPermitidos.map((r) => String(r).toLowerCase())
+                ? rolesPermitidos.map(normalizarRol)
                 : [];
 
             if (!permitidos.includes(rolNormalizado)) {
@@ -39,7 +49,6 @@ const verificarRol = (rolesPermitidos = []) => {
                     msg: `Acceso denegado. Se requiere perfil: ${rolesPermitidos.join(' o ')}`
                 });
             }
-
             return next();
         } catch (error) {
             return res.status(401).json({ msg: 'Token no válido o expirado' });
